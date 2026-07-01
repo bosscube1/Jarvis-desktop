@@ -1,0 +1,16 @@
+node_modules/
+out/
+dist/
+release/
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+bridge/JarvisBridge/bin/
+bridge/JarvisBridge/obj/
+bridge/JarvisBridge.Tests/bin/
+bridge/JarvisBridge.Tests/obj/
+resources/models/
+coverage/
+.vite/

@@ -1,0 +1,100 @@
+import type { Settings } from './settings'
+import type { DeepPartial } from './merge'
+
+/**
+ * Typed IPC contract between main and renderer.
+ *
+ * - RpcContracts:   request/response over `ipcRenderer.invoke`
+ * - EventContracts: main → renderer broadcasts over `webContents.send`
+ *
+ * The preload script only bridges channels listed here, so the contract is
+ * also the security allowlist.
+ */
+
+export interface AppInfo {
+  version: string
+  electron: string
+  chrome: string
+  /** process.platform of the main process ('win32' everywhere we ship) */
+  platform: string
+}
+
+export interface SystemStats {
+  /** total CPU utilisation 0..100 */
+  cpuPct: number
+  memUsedPct: number
+  memUsedGb: number
+  memTotalGb: number
+  uptimeSec: number
+}
+
+export interface OverlayState {
+  visible: boolean
+  interactive: boolean
+  /**
+   * true when interactive mode was pinned by the user (hotkey/tray) rather
+   * than requested transiently by pointer hover — pinned mode ignores
+   * hover-out requests.
+   */
+  pinned: boolean
+}
+
+export interface RendererLogEntry {
+  level: 'debug' | 'info' | 'warn' | 'error'
+  scope: string
+  message: string
+}
+
+export interface RpcContracts {
+  'app:info': { args: []; result: AppInfo }
+  'settings:get': { args: []; result: Settings }
+  'settings:update': { args: [DeepPartial<Settings>]; result: Settings }
+  'overlay:getState': { args: []; result: OverlayState }
+  /** hover-driven interactivity request; ignored while pinned */
+  'overlay:setInteractive': { args: [boolean]; result: OverlayState }
+  /** user-driven pin/unpin of interactive mode (hotkey, tray) */
+  'overlay:togglePinned': { args: []; result: OverlayState }
+  'overlay:toggle': { args: []; result: OverlayState }
+  'log:write': { args: [RendererLogEntry]; result: void }
+}
+
+export interface EventContracts {
+  'settings:changed': Settings
+  'overlay:state': OverlayState
+  'system:stats': SystemStats
+}
+
+export const RPC_CHANNELS = [
+  'app:info',
+  'settings:get',
+  'settings:update',
+  'overlay:getState',
+  'overlay:setInteractive',
+  'overlay:togglePinned',
+  'overlay:toggle',
+  'log:write'
+] as const satisfies readonly (keyof RpcContracts)[]
+
+export const EVENT_CHANNELS = [
+  'settings:changed',
+  'overlay:state',
+  'system:stats'
+] as const satisfies readonly (keyof EventContracts)[]
+
+/** Identifies which UI a renderer window hosts (passed as ?surface=). */
+export type Surface = 'overlay' | 'palette' | 'settings' | 'chat' | 'toasts'
+
+/** The API exposed on `window.jarvis` by the preload script. */
+export interface JarvisApi {
+  invoke<K extends keyof RpcContracts>(
+    channel: K,
+    ...args: RpcContracts[K]['args']
+  ): Promise<RpcContracts[K]['result']>
+  /** Subscribe to a broadcast; returns an unsubscribe function. */
+  on<K extends keyof EventContracts>(
+    channel: K,
+    listener: (payload: EventContracts[K]) => void
+  ): () => void
+  /** Which surface this window hosts. */
+  surface: Surface
+}

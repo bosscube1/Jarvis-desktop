@@ -1,0 +1,42 @@
+import { useCallback, useState } from 'react'
+import { useSettings } from '@renderer/state/settings'
+import { useOverlayState } from './useOverlayState'
+import { useMouseInteractivity } from './useMouseInteractivity'
+import BootSequence from './BootSequence'
+import StatusStrip from './StatusStrip'
+import InteractiveFrame from './InteractiveFrame'
+
+/**
+ * The overlay surface: boot sequence on first show, then the ambient HUD
+ * (status strip + interactive frame; widgets join in M2).
+ */
+
+const BOOT_FLAG = 'jarvis:booted'
+
+export default function Overlay(): React.JSX.Element {
+  const bootAnimation = useSettings((s) => s.settings.general.bootAnimation)
+  const stripEnabled = useSettings((s) => s.settings.overlay.statusStrip.enabled)
+  const overlayState = useOverlayState()
+  useMouseInteractivity(overlayState)
+
+  const [booted, setBooted] = useState(
+    () => !bootAnimation || sessionStorage.getItem(BOOT_FLAG) === '1'
+  )
+  const handleBootDone = useCallback(() => {
+    sessionStorage.setItem(BOOT_FLAG, '1')
+    setBooted(true)
+  }, [])
+
+  return (
+    <div className="relative h-full w-full">
+      {!booted ? (
+        <BootSequence onDone={handleBootDone} />
+      ) : (
+        <>
+          <InteractiveFrame overlayState={overlayState} />
+          {stripEnabled && <StatusStrip overlayState={overlayState} />}
+        </>
+      )}
+    </div>
+  )
+}

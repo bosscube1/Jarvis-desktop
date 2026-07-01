@@ -1,0 +1,91 @@
+# JARVIS Desktop — Architecture
+
+## Process model
+
+```
+┌─ Electron main (Node 24) ─────────────────────────────────────┐
+│ WindowService · HotkeyService · TrayService                   │
+│ SettingsStore (node:sqlite kv) · Logger/CrashHandler          │
+│ SystemStats sampler                                           │
+│ (per milestone: AiService, CryptoService, SearchService,      │
+│  VoiceService, PluginHost, NotificationRouter, Workspaces)    │
+└──────────────┬───────────────────────────┬────────────────────┘
+   typed IPC (contextBridge)        JSON-RPC over stdio (M4+)
+┌──────────────┴─────────────┐  ┌──────────┴─────────────────────┐
+│ Renderer windows (React 19)│  │ JarvisBridge (C# .NET 8)       │
+│ • Overlay (widgets/HUD)    │  │ • OCR (Windows.Media.Ocr)      │
+│ • Command palette          │  │ • Media (GSMTC)                │
+│ • AI chat panel            │  │ • Win32 window enum/manage     │
+│ • Toast layer              │  │ • SAPI TTS fallback            │
+│ • Settings                 │  │ • Toast listener (sparse pkg)  │
+└────────────────────────────┘  └────────────────────────────────┘
+```
+
+## Overlay windowing model
+
+The overlay is a frameless, transparent BrowserWindow covering the work area
+of the configured display, at the `screen-saver` z-level.
+
+- **Ambient mode (default):** `setIgnoreMouseEvents(true, { forward: true })` —
+  clicks pass through to the desktop, but the DOM still receives mouse-move.
+- **Hover interactivity:** the renderer watches mouse-move; entering an element
+  marked `data-interactive` requests real mouse input via
+  `overlay:setInteractive`, leaving releases it. This is why hovering the
+  status strip "just works" while everything else stays click-through.
+- **Pinned mode:** `Ctrl+Alt+K` (or tray) pins interactivity for keyboard-heavy
+  use; hover-out is ignored until unpinned (`Esc`).
+- **Hidden = free:** hiding the overlay hides the window, which removes all
+  DWM composition cost (important because a full-screen transparent window
+  otherwise forces premultiplied-alpha composition).
+- Display hot-plug / EDID swaps (XREAL mode switches) re-dock the window via
+  `screen` events.
+
+## IPC contract
+
+`packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and
+`EventContracts` (main → renderer broadcast). The preload script bridges only
+channels present in those contracts (runtime allowlist), and both sides are
+compile-time checked against the same types. Renderers have
+`sandbox: true, contextIsolation: true, nodeIntegration: false`.
+
+## Settings
+
+Single source of truth in main (`settingsStore`), persisted as JSON in a
+SQLite kv table (`node:sqlite`, WAL). All values validated by the shared zod
+schema; partial/corrupt data deep-merges over `DEFAULT_SETTINGS`. Changes
+broadcast to every window and re-register hotkeys.
+
+## Theming
+
+A theme is a flat token set (`packages/shared/src/themes.ts`). The renderer
+maps tokens + appearance settings to `--j-*` CSS variables on `:root`;
+components style themselves exclusively through those variables. Glass is
+done in CSS (translucent fill + gradient + border + backdrop blur between HUD
+layers) — never via undocumented DWM composition APIs.
+
+## Logging & crash handling
+
+`electron-log` with 5 MB rotation into `%APPDATA%/jarvis-desktop/logs`,
+scoped loggers per subsystem, renderer logs routed over IPC
+(`log:write`), unhandled errors captured, local-only minidumps via
+`crashReporter` (`uploadToServer: false`).
+
+## Design language
+
+Deep navy glass, cyan primary; green = good, amber = warn, red = danger.
+Monospace (`Cascadia Mono`) for data readouts, Segoe UI Variable for chrome.
+Signature motifs: corner brackets, boot sequence, subtle scan-lines, status
+strip. Restraint over spectacle — Vision Pro, not hacker-green.
+
+## Decisions log
+
+- **Electron over Qt6/C++** (2026-07-01, approved): machine has no C++
+  toolchain (~12–15 GB install); Electron builds today, has the best Windows
+  click-through API (`forward: true`), and `desktopCapturer` for OCR/screen AI.
+- **`node:sqlite` over better-sqlite3**: zero native-module ABI risk;
+  verified working in Electron 43 (Node 24.17).
+- **CSS glass over DWM acrylic**: `SetWindowCompositionAttribute` is
+  undocumented and breaks across Win11 builds; system backdrops fight
+  per-pixel-alpha transparency.
+- **`CalculateNativeWinOcclusion` disabled** so Windows never throttles the
+  overlay as "occluded".

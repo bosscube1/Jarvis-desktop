@@ -1,0 +1,45 @@
+# JARVIS Desktop
+
+A premium AI-powered overlay assistant for Windows 11, designed for XREAL AR glasses and fully usable on any monitor. A transparent, always-on-top HUD that feels like an operating system layer: command palette, widgets, streaming AI chat, voice, crypto dashboard, notifications, workspaces, and a plugin system — elegant glass, never a cheesy hacker interface.
+
+## Status
+
+Under active development, milestone by milestone. Currently implemented:
+
+- **M0 — Overlay core**: transparent click-through overlay (hover-aware via forwarded mouse events), boot sequence, status strip (clock / CPU / RAM / battery / mode), system tray, global hotkeys, theme engine with 6 built-in themes, SQLite settings store, structured logging + crash dumps.
+
+## Default hotkeys
+
+| Hotkey | Action |
+| --- | --- |
+| `Ctrl+Alt+J` | Show / hide the overlay |
+| `Ctrl+Alt+K` | Pin / unpin interactive mode (`Esc` releases) |
+| `Ctrl+Space` | Command palette (M1) |
+
+The overlay is **click-through by default**; hovering anything interactive (e.g. the status strip) makes it clickable automatically.
+
+## Development
+
+Requirements: Node ≥ 22 (repo developed on Node 24), Windows 11. No C++ toolchain needed.
+
+```powershell
+npm install
+npm run dev        # dev with HMR
+npm run typecheck
+npm run build      # production build into out/
+npm start          # run the production build
+npm test
+```
+
+## Architecture (short version)
+
+- **Electron main process** — window management, hotkeys, tray, settings (SQLite via `node:sqlite`), and every service (AI, crypto, search, voice…). Renderers never touch Node or Win32 directly.
+- **Renderer (React 19 + Tailwind v4 + motion)** — one bundle, multiple surfaces selected by `?surface=` (overlay, palette, chat, settings, toasts). All theming flows through `--j-*` CSS variables.
+- **JarvisBridge (C#/.NET 8, from M4)** — JSON-RPC sidecar for WinRT/Win32: OCR, media sessions, window enumeration, TTS fallback, notification listener.
+- **packages/shared** — the typed IPC contract; the preload bridge only allows channels declared there.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture.
+
+## XREAL glasses
+
+The glasses present as a normal external display — the overlay simply targets that display (`overlay.display` setting). XREAL One-series (incl. 1S) anchor the screen natively on-glasses via the X1 chip; no host tracking is required. Optional host-side head tracking for Air 1/2 arrives as a plugin (M9) behind a modular `ITrackingProvider` interface.

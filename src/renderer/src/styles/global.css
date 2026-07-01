@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+
+/*
+ * Theme tokens are injected as CSS custom properties on :root by
+ * applyTheme(). Components style themselves only through these variables,
+ * so theme switches morph the whole UI with the transitions below.
+ */
+
+:root {
+  /* sensible boot defaults (Jarvis Blue) until applyTheme runs */
+  --j-bg0: #04080f;
+  --j-bg1: #0a1220;
+  --j-glass-rgb: 10 18 32;
+  --j-glass-alpha: 0.82;
+  --j-glass-border: rgba(56, 225, 255, 0.16);
+  --j-primary: #38e1ff;
+  --j-primary-dim: rgba(56, 225, 255, 0.45);
+  --j-good: #34e8a0;
+  --j-warn: #ffb454;
+  --j-danger: #ff4b5c;
+  --j-text: #e8f4ff;
+  --j-text-dim: rgba(232, 244, 255, 0.62);
+  --j-text-faint: rgba(232, 244, 255, 0.34);
+  --j-glow: rgba(56, 225, 255, 0.35);
+  --j-font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --j-font-sans: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  /* global animation speed: durations divide by this */
+  --j-speed: 1;
+  --j-dur-fast: calc(160ms / var(--j-speed));
+  --j-dur-med: calc(300ms / var(--j-speed));
+  --j-dur-slow: calc(600ms / var(--j-speed));
+  --j-blur: 14px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--j-font-sans);
+  color: var(--j-text);
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- shared surface primitives ---------------------------------------- */
+
+.glass {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0) 40%),
+    rgb(var(--j-glass-rgb) / var(--j-glass-alpha));
+  border: 1px solid var(--j-glass-border);
+  border-radius: 12px;
+  backdrop-filter: blur(var(--j-blur));
+  box-shadow:
+    0 8px 28px rgb(0 0 0 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+  transition:
+    background var(--j-dur-med) ease,
+    border-color var(--j-dur-med) ease,
+    box-shadow var(--j-dur-med) ease;
+}
+
+.glass-glow {
+  box-shadow:
+    0 8px 28px rgb(0 0 0 / 0.38),
+    0 0 20px var(--j-glow),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.mono {
+  font-family: var(--j-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* faint scan-line texture, used sparingly (boot, active panels) */
+.scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(255 255 255 / 0.012) 3px,
+    rgb(255 255 255 / 0.012) 4px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --j-dur-fast: 0ms;
+    --j-dur-med: 0ms;
+    --j-dur-slow: 0ms;
+  }
+}
+
+[data-reduced-motion='true'] * {
+  animation-duration: 0.001s !important;
+  transition-duration: 0.001s !important;
+}
