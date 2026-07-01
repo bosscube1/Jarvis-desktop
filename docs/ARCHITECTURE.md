@@ -52,6 +52,24 @@ surface for voice and plugin commands) and the app index (`appIndex.ts` —
 `Get-StartApps` cached in SQLite, refreshed 6-hourly; launch via
 `explorer.exe shell:AppsFolder\<AUMID>`).
 
+## Widget engine
+
+Widget *types* live in `@shared/widgets` (metadata) + a renderer component
+registry (`widgets/registry.tsx`); widget *instances* (id, type, x/y/w/h,
+per-widget `config`) persist as one JSON layout in the SQLite kv store.
+Responsibility split: the renderer canvas (`WidgetCanvas.tsx`) owns
+interactive edits — drag/resize with pointer capture, config changes — and
+saves debounced full layouts (`widgets:save`); the main process owns
+add-via-palette (`widgetStore.ts`, broadcasting `widgets:changed`) and seeds
+the default layout on first run. Widget chrome (drag header, close, resize
+handle) fades in only while the overlay is interactive, which hover already
+triggers via `data-interactive` on the frame. Widgets persist their own state
+in `config` (notes text, todo items, pomodoro end-timestamp so timers survive
+restarts, weather location). Weather data comes from Open-Meteo through the
+main process (`weatherService.ts`, 10-min cache) because the renderer CSP
+allows no remote connections; GPU stats come from `nvidia-smi` when present
+(auto-disabled otherwise).
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and

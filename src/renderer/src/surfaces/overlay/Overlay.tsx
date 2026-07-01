@@ -5,6 +5,7 @@ import { useMouseInteractivity } from './useMouseInteractivity'
 import BootSequence from './BootSequence'
 import StatusStrip from './StatusStrip'
 import InteractiveFrame from './InteractiveFrame'
+import WidgetCanvas from './WidgetCanvas'
 
 /**
  * The overlay surface: boot sequence on first show, then the ambient HUD
@@ -33,6 +34,7 @@ export default function Overlay(): React.JSX.Element {
         <BootSequence onDone={handleBootDone} />
       ) : (
         <>
+          <WidgetCanvas overlayState={overlayState} />
           <InteractiveFrame overlayState={overlayState} />
           {stripEnabled && <StatusStrip overlayState={overlayState} />}
         </>

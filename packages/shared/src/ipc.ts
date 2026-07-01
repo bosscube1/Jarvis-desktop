@@ -1,5 +1,6 @@
 import type { Settings } from './settings'
 import type { DeepPartial } from './merge'
+import type { GeocodeResult, WeatherData, WidgetInstance } from './widgets'
 
 /**
  * Typed IPC contract between main and renderer.
@@ -26,6 +27,10 @@ export interface SystemStats {
   memUsedGb: number
   memTotalGb: number
   uptimeSec: number
+  /** NVIDIA GPU stats via nvidia-smi; absent when unavailable */
+  gpuPct?: number
+  gpuMemUsedMb?: number
+  gpuMemTotalMb?: number
 }
 
 export interface OverlayState {
@@ -72,6 +77,11 @@ export interface RpcContracts {
   /** run a palette result by id; hides the palette on success */
   'palette:execute': { args: [string]; result: void }
   'palette:hide': { args: []; result: void }
+  'widgets:list': { args: []; result: WidgetInstance[] }
+  /** replace the whole layout (canvas saves after drag/resize/config edits) */
+  'widgets:save': { args: [WidgetInstance[]]; result: void }
+  'weather:geocode': { args: [string]; result: GeocodeResult[] }
+  'weather:get': { args: [number, number]; result: WeatherData }
 }
 
 export interface EventContracts {
@@ -80,6 +90,8 @@ export interface EventContracts {
   'system:stats': SystemStats
   /** fired every time the palette window is shown — reset query, focus input */
   'palette:opened': null
+  /** layout mutated in the main process (palette "Add Widget" commands) */
+  'widgets:changed': WidgetInstance[]
 }
 
 export const RPC_CHANNELS = [
@@ -93,14 +105,19 @@ export const RPC_CHANNELS = [
   'log:write',
   'palette:query',
   'palette:execute',
-  'palette:hide'
+  'palette:hide',
+  'widgets:list',
+  'widgets:save',
+  'weather:geocode',
+  'weather:get'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
   'settings:changed',
   'overlay:state',
   'system:stats',
-  'palette:opened'
+  'palette:opened',
+  'widgets:changed'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

@@ -10,6 +10,8 @@ import { startSystemStats, stopSystemStats } from './services/systemStats'
 import { paletteService } from './services/paletteService'
 import { registerBuiltInCommands } from './services/commandRegistry'
 import { initAppIndex } from './services/appIndex'
+import { listWidgets, saveWidgets, registerWidgetCommands } from './services/widgetStore'
+import { geocode, getWeather } from './services/weatherService'
 import log from 'electron-log/main'
 
 /**
@@ -53,6 +55,10 @@ function registerIpc(): void {
   handle('palette:query', (text) => paletteService.query(text))
   handle('palette:execute', (id) => paletteService.execute(id))
   handle('palette:hide', () => paletteService.hide())
+  handle('widgets:list', () => listWidgets())
+  handle('widgets:save', (instances) => saveWidgets(instances))
+  handle('weather:geocode', (query) => geocode(query))
+  handle('weather:get', (lat, lon) => getWeather(lat, lon))
 }
 
 function main(): void {
@@ -70,6 +76,7 @@ function main(): void {
 
     registerIpc()
     registerBuiltInCommands()
+    registerWidgetCommands()
     initAppIndex()
     windowService.init()
     windowService.createOverlay()
