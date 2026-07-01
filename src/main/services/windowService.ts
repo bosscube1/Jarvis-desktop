@@ -23,8 +23,8 @@ class WindowService {
   private interactive = false
   private pinned = false
 
-  /** Resolve the display that should host the overlay. */
-  private targetDisplay(): Display {
+  /** Resolve the display that hosts the overlay (and centred child windows). */
+  getTargetDisplay(): Display {
     const setting = getSettings().overlay.display
     const displays = screen.getAllDisplays()
     if (typeof setting === 'number') {
@@ -54,7 +54,7 @@ class WindowService {
   createOverlay(): BrowserWindow {
     if (this.overlay && !this.overlay.isDestroyed()) return this.overlay
 
-    const display = this.targetDisplay()
+    const display = this.getTargetDisplay()
     const { x, y, width, height } = display.workArea
 
     const win = new BrowserWindow({
@@ -188,7 +188,7 @@ class WindowService {
   repositionOverlay(): void {
     const win = this.getOverlay()
     if (!win) return
-    const { x, y, width, height } = this.targetDisplay().workArea
+    const { x, y, width, height } = this.getTargetDisplay().workArea
     win.setBounds({ x, y, width, height })
   }
 

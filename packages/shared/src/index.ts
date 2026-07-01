@@ -1,3 +1,4 @@
+export * from './fuzzy'
 export * from './ipc'
 export * from './merge'
 export * from './settings'

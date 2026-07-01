@@ -1,6 +1,7 @@
 import { jarvis } from './lib/jarvis'
 import { useSettings } from './state/settings'
 import Overlay from './surfaces/overlay/Overlay'
+import Palette from './surfaces/palette/Palette'
 
 /**
  * Surface router — each BrowserWindow loads the same bundle with a
@@ -14,6 +15,8 @@ export default function App(): React.JSX.Element | null {
   switch (jarvis.surface) {
     case 'overlay':
       return <Overlay />
+    case 'palette':
+      return <Palette />
     default:
       // Other surfaces (palette, chat, settings, toasts) mount here as their
       // milestones land; the main process only creates windows for surfaces

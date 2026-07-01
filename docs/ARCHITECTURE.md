@@ -40,6 +40,18 @@ of the configured display, at the `screen-saver` z-level.
 - Display hot-plug / EDID swaps (XREAL mode switches) re-dock the window via
   `screen` events.
 
+## Command palette
+
+A second frameless transparent window (pre-created hidden at boot, toggled by
+`Ctrl+Space`, hides on blur/Esc), centred on the overlay's display at the
+`pop-up-menu` z-level. Ranking runs in the main process:
+`fuzzyMatch` (`packages/shared/src/fuzzy.ts`, unit-tested) blended with
+frecency (uses × two-week half-life decay, SQLite `frecency` table). Result
+providers: the command registry (`commandRegistry.ts` — also the future
+surface for voice and plugin commands) and the app index (`appIndex.ts` —
+`Get-StartApps` cached in SQLite, refreshed 6-hourly; launch via
+`explorer.exe shell:AppsFolder\<AUMID>`).
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and

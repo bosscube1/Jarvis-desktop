@@ -45,6 +45,17 @@ export interface RendererLogEntry {
   message: string
 }
 
+/** One row in the command palette result list. */
+export interface PaletteResult {
+  /** stable id, also the frecency key (e.g. "app:<aumid>", "cmd:<name>") */
+  id: string
+  kind: 'command' | 'app' | 'theme'
+  title: string
+  subtitle?: string
+  /** matched character ranges in `title` for highlighting */
+  ranges: Array<[number, number]>
+}
+
 export interface RpcContracts {
   'app:info': { args: []; result: AppInfo }
   'settings:get': { args: []; result: Settings }
@@ -56,12 +67,19 @@ export interface RpcContracts {
   'overlay:togglePinned': { args: []; result: OverlayState }
   'overlay:toggle': { args: []; result: OverlayState }
   'log:write': { args: [RendererLogEntry]; result: void }
+  /** ranked palette results for a query ('' = frecent items) */
+  'palette:query': { args: [string]; result: PaletteResult[] }
+  /** run a palette result by id; hides the palette on success */
+  'palette:execute': { args: [string]; result: void }
+  'palette:hide': { args: []; result: void }
 }
 
 export interface EventContracts {
   'settings:changed': Settings
   'overlay:state': OverlayState
   'system:stats': SystemStats
+  /** fired every time the palette window is shown — reset query, focus input */
+  'palette:opened': null
 }
 
 export const RPC_CHANNELS = [
@@ -72,13 +90,17 @@ export const RPC_CHANNELS = [
   'overlay:setInteractive',
   'overlay:togglePinned',
   'overlay:toggle',
-  'log:write'
+  'log:write',
+  'palette:query',
+  'palette:execute',
+  'palette:hide'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
   'settings:changed',
   'overlay:state',
-  'system:stats'
+  'system:stats',
+  'palette:opened'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

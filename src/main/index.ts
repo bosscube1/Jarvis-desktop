@@ -5,8 +5,11 @@ import { getSettings, updateSettings } from './core/settingsStore'
 import { handle, broadcast } from './core/ipc'
 import { windowService } from './services/windowService'
 import { createTray, destroyTray } from './services/trayService'
-import { initHotkeys, disposeHotkeys } from './services/hotkeyService'
+import { initHotkeys, disposeHotkeys, registerHotkeyAction } from './services/hotkeyService'
 import { startSystemStats, stopSystemStats } from './services/systemStats'
+import { paletteService } from './services/paletteService'
+import { registerBuiltInCommands } from './services/commandRegistry'
+import { initAppIndex } from './services/appIndex'
 import log from 'electron-log/main'
 
 /**
@@ -47,6 +50,9 @@ function registerIpc(): void {
   handle('log:write', (entry) => {
     log.scope(`ui:${entry.scope}`)[entry.level](entry.message)
   })
+  handle('palette:query', (text) => paletteService.query(text))
+  handle('palette:execute', (id) => paletteService.execute(id))
+  handle('palette:hide', () => paletteService.hide())
 }
 
 function main(): void {
@@ -63,9 +69,17 @@ function main(): void {
     app.setAppUserModelId('dev.harry.jarvis-desktop')
 
     registerIpc()
+    registerBuiltInCommands()
+    initAppIndex()
     windowService.init()
     windowService.createOverlay()
+    paletteService.init()
     createTray()
+    registerHotkeyAction({
+      name: 'togglePalette',
+      accelerator: () => getSettings().hotkeys.togglePalette,
+      run: () => paletteService.toggle()
+    })
     initHotkeys()
     startSystemStats()
 
@@ -81,6 +95,7 @@ function main(): void {
     disposeHotkeys()
     stopSystemStats()
     destroyTray()
+    paletteService.destroy()
     closeDb()
   })
 }
