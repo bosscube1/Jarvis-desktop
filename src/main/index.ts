@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { initLogging, createLogger } from './core/logger'
 import { closeDb } from './core/db'
-import { getSettings, updateSettings } from './core/settingsStore'
+import { getSettings, updateSettings, onSettingsChanged } from './core/settingsStore'
 import { handle, broadcast } from './core/ipc'
 import { windowService } from './services/windowService'
 import { createTray, destroyTray } from './services/trayService'
@@ -287,6 +287,15 @@ function main(): void {
     })
     windowService.onStateChange((state) => crypto.engine.setUiVisible(state.visible))
     crypto.engine.initFundingLoop()
+    // keep the OS login item in sync with the setting (packaged builds only —
+    // in dev the exe is the shared Electron binary, not something to register)
+    const syncLoginItem = (): void => {
+      if (app.isPackaged) {
+        app.setLoginItemSettings({ openAtLogin: getSettings().general.launchAtLogin })
+      }
+    }
+    syncLoginItem()
+    onSettingsChanged(syncLoginItem)
     initAppIndex()
     windowService.init()
     windowService.createOverlay()

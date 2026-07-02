@@ -4,7 +4,12 @@ A premium AI-powered overlay assistant for Windows 11, designed for XREAL AR gla
 
 ## Status
 
-Under active development, milestone by milestone. Currently implemented:
+All core milestones implemented (M0–M10). See [STATE.md](STATE.md) for the verified status of each and the post-v1 backlog. Implemented:
+
+- **M10 — Ship**: Settings window (*Open Settings* in the palette — appearance/overlay/hotkeys/voice/notifications/general), full docs ([USER-GUIDE](docs/USER-GUIDE.md), [DEVELOPMENT](docs/DEVELOPMENT.md), [PLUGINS](docs/PLUGINS.md)), GitHub Actions CI, NSIS installer (`npm run package` → `release/JARVIS-Desktop-Setup-*.exe`).
+- **M9 — Plugins**: trusted in-process plugin host with a typed SDK (`@jarvis/plugin-sdk`) — commands, notifications, storage, fetch, TTS; examples in [plugins/examples](plugins/examples); guide in [docs/PLUGINS.md](docs/PLUGINS.md).
+- **M8 — Workspaces**: *Save Workspace: Coding/Trading/Gaming/Writing/Meeting* snapshots theme + widget layout + window positions; *Workspace: <name>* restores it all, re-placing app windows via the bridge.
+- **M7 — Notifications**: elegant glass toasts (hover-pause, click-to-open), notification center behind the ◔ bell, Do Not Disturb, downloads watcher, crypto-alert + timer routing.
 
 - **M0 — Overlay core**: transparent click-through overlay (hover-aware via forwarded mouse events), boot sequence, status strip (clock / CPU / RAM / battery / mode), system tray, global hotkeys, theme engine with 6 built-in themes, SQLite settings store, structured logging + crash dumps.
 - **M1 — Command palette** (`Ctrl+Space`): fuzzy search with match highlighting across every installed application (Win32 + Store, via the shell apps folder) and built-in commands (overlay controls, theme switching, restart/quit), frecency-based ranking, full keyboard navigation.
