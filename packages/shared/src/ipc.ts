@@ -149,6 +149,8 @@ export interface RpcContracts {
   'toasts:empty': { args: []; result: void }
   /** hover-interactivity request from the toast window */
   'toasts:setInteractive': { args: [boolean]; result: void }
+  'settings:show': { args: []; result: void }
+  'settings:hide': { args: []; result: void }
 }
 
 export type VoiceStateKind = 'idle' | 'listening' | 'processing' | 'speaking'
@@ -237,7 +239,9 @@ export const RPC_CHANNELS = [
   'notify:unreadCount',
   'notify:open',
   'toasts:empty',
-  'toasts:setInteractive'
+  'toasts:setInteractive',
+  'settings:show',
+  'settings:hide'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [

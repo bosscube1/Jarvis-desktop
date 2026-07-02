@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: npm ci
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build .NET bridge
+        run: dotnet build bridge/JarvisBridge -c Release
+
+      - name: Test .NET bridge
+        run: dotnet test bridge/JarvisBridge.Tests -c Release
+
+      - name: Build Electron app
+        run: npm run build
+
+      - name: Validate data sources
+        run: node scripts/check-data-sources.mjs
+        continue-on-error: true
+        # External endpoints (crypto feeds, weather APIs) are subject to rate limits, geo-blocking,
+        # and transient failures. CI must not fail on them — the build is sound if the local logic is.
+
+  package:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Build .NET bridge
+        run: dotnet build bridge/JarvisBridge -c Release
+
+      - name: Build and package
+        run: npm run package
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: release/*.exe

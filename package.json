@@ -18,7 +18,9 @@
     "test:watch": "vitest",
     "bridge:build": "dotnet build bridge/JarvisBridge -c Release",
     "bridge:test": "dotnet test bridge/JarvisBridge.Tests -c Release",
-    "package": "electron-vite build && electron-builder --win"
+    "bridge:publish": "dotnet publish bridge/JarvisBridge -c Release -o bridge/JarvisBridge/bin/Release/net8.0-windows10.0.19041.0/publish",
+    "icons": "node scripts/make-ico.mjs",
+    "package": "npm run bridge:publish && npm run icons && electron-vite build && electron-builder --win"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.5",
