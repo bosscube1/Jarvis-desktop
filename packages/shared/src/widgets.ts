@@ -11,7 +11,13 @@ export const WIDGET_TYPES = [
   'todo',
   'pomodoro',
   'battery',
-  'media'
+  'media',
+  'crypto',
+  'chart',
+  'feargreed',
+  'funding',
+  'liquidations',
+  'news'
 ] as const
 
 export type WidgetType = (typeof WIDGET_TYPES)[number]
@@ -40,7 +46,13 @@ export const WIDGET_META: Record<
   todo: { title: 'To-Do', defaultSize: { w: 300, h: 260 }, minSize: { w: 220, h: 160 } },
   pomodoro: { title: 'Pomodoro', defaultSize: { w: 240, h: 200 }, minSize: { w: 200, h: 180 } },
   battery: { title: 'Battery', defaultSize: { w: 220, h: 110 }, minSize: { w: 180, h: 90 } },
-  media: { title: 'Now Playing', defaultSize: { w: 320, h: 130 }, minSize: { w: 260, h: 110 } }
+  media: { title: 'Now Playing', defaultSize: { w: 320, h: 130 }, minSize: { w: 260, h: 110 } },
+  crypto: { title: 'Watchlist', defaultSize: { w: 280, h: 190 }, minSize: { w: 230, h: 120 } },
+  chart: { title: 'Chart', defaultSize: { w: 460, h: 280 }, minSize: { w: 320, h: 200 } },
+  feargreed: { title: 'Fear & Greed', defaultSize: { w: 220, h: 150 }, minSize: { w: 180, h: 130 } },
+  funding: { title: 'Funding', defaultSize: { w: 260, h: 140 }, minSize: { w: 220, h: 110 } },
+  liquidations: { title: 'Liquidations', defaultSize: { w: 300, h: 200 }, minSize: { w: 250, h: 150 } },
+  news: { title: 'News', defaultSize: { w: 340, h: 260 }, minSize: { w: 260, h: 160 } }
 }
 
 /* ---- media (now playing, via JarvisBridge GSMTC) ----------------------- */

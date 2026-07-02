@@ -114,6 +114,22 @@ synthesized in main → played by the overlay renderer (`VoicePlayer`,
 completion reported via `voice:playbackDone`) → SAPI via bridge on failure,
 with a 10-minute re-probe of the Edge tier.
 
+## Crypto engine
+
+`cryptoService.ts` — keyless public market data with failover. Spot tickers
+and klines ride a Binance market-data WS (`data-stream.binance.vision`
+combined streams); if the socket never opens (451 geo-block), the engine
+permanently fails over to Bybit v5 public WS for the session. Klines REST
+seeds come from `data-api.binance.vision` → Bybit fallback. Liquidations are
+self-aggregated from Bybit's `allLiquidation` stream into a rolling 1-hour
+window (Coinglass has no free tier); funding is polled from Bybit linear
+tickers every 5 min; Fear & Greed from alternative.me with a 1 h cache.
+Ticker broadcasts are throttled to 1 Hz; price alerts (kv-persisted) are
+checked on each broadcast and fire TTS + `crypto:alert`. The engine is
+refcounted (`crypto:subscribe` per widget) AND gated on overlay visibility —
+zero sockets, zero timers when nothing shows. `scripts/check-data-sources.mjs`
+validates every endpoint including WS handshakes.
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and

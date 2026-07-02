@@ -107,6 +107,15 @@ function addWidget(type: WidgetType): void {
   log.info(`added ${type}`)
 }
 
+/** Add a widget by type name string; ignores unknown types (debug flag path). */
+export function addWidgetByType(type: string): void {
+  if ((WIDGET_TYPES as readonly string[]).includes(type)) {
+    addWidget(type as WidgetType)
+  } else {
+    log.warn(`--add-widget: unknown type "${type}"`)
+  }
+}
+
 export function registerWidgetCommands(): void {
   for (const type of WIDGET_TYPES) {
     registerCommand({

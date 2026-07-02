@@ -11,6 +11,18 @@ import type {
   ChatMessage,
   Conversation
 } from './ai'
+import type {
+  Candle,
+  CryptoConfig,
+  CryptoSummary,
+  FundingInfo,
+  KlineInterval,
+  KlineUpdate,
+  LiquidationSummary,
+  NewsItem,
+  PriceAlert,
+  TickerMap
+} from './crypto'
 
 /**
  * Typed IPC contract between main and renderer.
@@ -111,6 +123,21 @@ export interface RpcContracts {
   'voice:stopSpeaking': { args: []; result: void }
   /** renderer reports TTS audio finished/failed so state returns to idle */
   'voice:playbackDone': { args: []; result: void }
+  'crypto:getConfig': { args: []; result: CryptoConfig }
+  'crypto:setConfig': { args: [CryptoConfig]; result: CryptoConfig }
+  'crypto:klines': { args: [string, KlineInterval, number]; result: Candle[] }
+  'crypto:summary': { args: []; result: CryptoSummary }
+  'crypto:alerts:list': { args: []; result: PriceAlert[] }
+  'crypto:alerts:add': { args: [string, 'above' | 'below', number]; result: PriceAlert[] }
+  'crypto:alerts:remove': { args: [string]; result: PriceAlert[] }
+  /** refcounted engine activation (widgets call on mount/unmount) */
+  'crypto:subscribe': { args: []; result: void }
+  'crypto:unsubscribe': { args: []; result: void }
+  'crypto:kline:subscribe': { args: [string, KlineInterval]; result: void }
+  'crypto:kline:unsubscribe': { args: [string, KlineInterval]; result: void }
+  'news:get': { args: []; result: NewsItem[] }
+  /** open an http(s) URL in the default browser */
+  'shell:open': { args: [string]; result: void }
 }
 
 export type VoiceStateKind = 'idle' | 'listening' | 'processing' | 'speaking'
@@ -137,6 +164,11 @@ export interface EventContracts {
   'voice:state': VoiceState
   /** mp3 audio to play (base64), or null to stop playback */
   'voice:audio': { mp3Base64: string } | null
+  'crypto:tickers': TickerMap
+  'crypto:kline': KlineUpdate
+  'crypto:liquidations': LiquidationSummary
+  'crypto:funding': FundingInfo[]
+  'crypto:alert': { alert: PriceAlert; price: number }
 }
 
 export const RPC_CHANNELS = [
@@ -170,7 +202,20 @@ export const RPC_CHANNELS = [
   'media:control',
   'voice:trigger',
   'voice:stopSpeaking',
-  'voice:playbackDone'
+  'voice:playbackDone',
+  'crypto:getConfig',
+  'crypto:setConfig',
+  'crypto:klines',
+  'crypto:summary',
+  'crypto:alerts:list',
+  'crypto:alerts:add',
+  'crypto:alerts:remove',
+  'crypto:subscribe',
+  'crypto:unsubscribe',
+  'crypto:kline:subscribe',
+  'crypto:kline:unsubscribe',
+  'news:get',
+  'shell:open'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
@@ -184,7 +229,12 @@ export const EVENT_CHANNELS = [
   'ai:done',
   'media:changed',
   'voice:state',
-  'voice:audio'
+  'voice:audio',
+  'crypto:tickers',
+  'crypto:kline',
+  'crypto:liquidations',
+  'crypto:funding',
+  'crypto:alert'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

@@ -22,6 +22,13 @@ class WindowService {
   private overlay: BrowserWindow | null = null
   private interactive = false
   private pinned = false
+  private stateListeners = new Set<(state: OverlayState) => void>()
+
+  /** main-process subscribers (services pausing work while hidden) */
+  onStateChange(listener: (state: OverlayState) => void): () => void {
+    this.stateListeners.add(listener)
+    return () => this.stateListeners.delete(listener)
+  }
 
   /** Resolve the display that hosts the overlay (and centred child windows). */
   getTargetDisplay(): Display {
@@ -132,7 +139,15 @@ class WindowService {
   }
 
   private emitState(): void {
-    broadcast('overlay:state', this.getState())
+    const state = this.getState()
+    broadcast('overlay:state', state)
+    for (const listener of this.stateListeners) {
+      try {
+        listener(state)
+      } catch (err) {
+        log.error(`state listener threw: ${String(err)}`)
+      }
+    }
   }
 
   /**

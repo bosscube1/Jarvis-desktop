@@ -1,4 +1,5 @@
 export * from './ai'
+export * from './crypto'
 export * from './fuzzy'
 export * from './ipc'
 export * from './merge'

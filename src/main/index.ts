@@ -10,7 +10,7 @@ import { startSystemStats, stopSystemStats } from './services/systemStats'
 import { paletteService } from './services/paletteService'
 import { registerBuiltInCommands } from './services/commandRegistry'
 import { initAppIndex } from './services/appIndex'
-import { listWidgets, saveWidgets, registerWidgetCommands } from './services/widgetStore'
+import { listWidgets, saveWidgets, registerWidgetCommands, addWidgetByType } from './services/widgetStore'
 import { geocode, getWeather } from './services/weatherService'
 import * as ai from './services/aiService'
 import { chatWindowService } from './services/chatWindowService'
@@ -19,6 +19,9 @@ import { registerCommand } from './services/commandRegistry'
 import { bridge } from './services/bridge'
 import { captureScreenPng } from './services/screenCapture'
 import * as voice from './services/voiceService'
+import * as crypto from './services/cryptoService'
+import { getNews } from './services/newsService'
+import { shell } from 'electron'
 import { clipboard } from 'electron'
 import type { MediaInfo } from '@shared/widgets'
 import log from 'electron-log/main'
@@ -33,6 +36,13 @@ import log from 'electron-log/main'
 // A transparent always-on-top overlay must never trigger Windows' occlusion
 // throttling heuristics against itself.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
+
+// --test-profile: run against an isolated userData dir (fresh settings/db,
+// own single-instance lock) so automated verification never touches the
+// real profile.
+if (process.argv.includes('--test-profile')) {
+  app.setPath('userData', `${app.getPath('temp')}\\jarvis-test-profile`)
+}
 
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
@@ -96,6 +106,22 @@ function registerIpc(): void {
   handle('voice:trigger', () => void voice.trigger())
   handle('voice:stopSpeaking', () => voice.stopSpeaking())
   handle('voice:playbackDone', () => voice.notifyPlaybackDone())
+  handle('crypto:getConfig', () => crypto.getCryptoConfig())
+  handle('crypto:setConfig', (config) => crypto.setCryptoConfig(config))
+  handle('crypto:klines', (symbol, interval, limit) => crypto.fetchKlines(symbol, interval, limit))
+  handle('crypto:summary', () => crypto.engine.summary())
+  handle('crypto:alerts:list', () => crypto.listAlerts())
+  handle('crypto:alerts:add', (symbol, direction, price) => crypto.addAlert(symbol, direction, price))
+  handle('crypto:alerts:remove', (id) => crypto.removeAlert(id))
+  handle('crypto:subscribe', () => crypto.engine.subscribe())
+  handle('crypto:unsubscribe', () => crypto.engine.unsubscribe())
+  handle('crypto:kline:subscribe', (symbol, interval) => crypto.engine.subscribeKline(symbol, interval))
+  handle('crypto:kline:unsubscribe', (symbol, interval) => crypto.engine.unsubscribeKline(symbol, interval))
+  handle('news:get', () => getNews())
+  handle('shell:open', (url) => {
+    if (!/^https?:\/\//i.test(url)) throw new Error('only http(s) URLs may be opened')
+    void shell.openExternal(url)
+  })
 }
 
 function registerAiCommands(): void {
@@ -117,6 +143,34 @@ function registerAiCommands(): void {
         conversationId: null,
         text: 'Summarize what is on my screen right now. Call out anything that needs my attention.',
         attach: 'screen'
+      })
+      chatWindowService.show(ack.conversationId)
+    }
+  })
+  registerCommand({
+    id: 'crypto.aiSummary',
+    title: 'AI Market Summary',
+    subtitle: 'Ask the AI to read the crypto tape',
+    keywords: 'crypto market summary bitcoin analysis tape',
+    run: async () => {
+      const summary = await crypto.engine.summary()
+      const funding = await crypto.fetchFunding(crypto.getCryptoConfig().watchlist)
+      const lines = Object.values(summary.tickers).map(
+        (t) => `${t.symbol}: ${t.price} (${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}% 24h)`
+      )
+      const fundingLines = funding.map((f) => `${f.symbol} funding ${(f.rate * 100).toFixed(4)}%`)
+      const fng = summary.fearGreed ? `Fear & Greed: ${summary.fearGreed.value} (${summary.fearGreed.label})` : ''
+      chatWindowService.show()
+      const ack = await ai.send({
+        conversationId: null,
+        text: [
+          'Give me a tight crypto market summary from this live data. Note anything unusual (funding extremes, fear/greed extremes, outsized moves):',
+          ...lines,
+          ...fundingLines,
+          fng
+        ]
+          .filter(Boolean)
+          .join('\n')
       })
       chatWindowService.show(ack.conversationId)
     }
@@ -180,6 +234,8 @@ function main(): void {
     bridge.onEvent('media:changed', (payload) => {
       broadcast('media:changed', (payload as MediaInfo | null) ?? null)
     })
+    windowService.onStateChange((state) => crypto.engine.setUiVisible(state.visible))
+    crypto.engine.initFundingLoop()
     initAppIndex()
     windowService.init()
     windowService.createOverlay()
@@ -206,9 +262,16 @@ function main(): void {
     startSystemStats()
 
     // debug helpers: `electron . --open-chat` / `--open-palette` show a
-    // surface right after boot (used by automated verification)
+    // surface right after boot; `--add-widget=a,b,c` seeds widgets — all
+    // used by automated verification.
     if (process.argv.includes('--open-chat')) chatWindowService.show()
     if (process.argv.includes('--open-palette')) paletteService.show()
+    const addWidgetArg = process.argv.find((a) => a.startsWith('--add-widget='))
+    if (addWidgetArg) {
+      for (const type of addWidgetArg.slice('--add-widget='.length).split(',')) {
+        addWidgetByType(type.trim())
+      }
+    }
 
     bootLog.info('all systems nominal')
   })
@@ -225,6 +288,7 @@ function main(): void {
     paletteService.destroy()
     chatWindowService.destroy()
     bridge.stop()
+    crypto.engine.shutdown()
     closeDb()
   })
 }
