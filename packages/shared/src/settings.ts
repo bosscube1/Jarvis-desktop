@@ -32,6 +32,15 @@ export const SettingsSchema = z.object({
     toggleInteractive: z.string().min(1),
     toggleChat: z.string().min(1)
   }),
+  voice: z.object({
+    hotkey: z.string().min(1),
+    /** Edge neural voice id for the primary TTS tier */
+    ttsVoice: z.string().min(1),
+    /** speak AI replies out loud after voice queries */
+    speakReplies: z.boolean(),
+    /** SAPI fallback speech rate -10..10 */
+    sapiRate: z.number().int().min(-10).max(10)
+  }),
   ai: z.object({
     active: z.object({
       provider: z.enum(AI_PROVIDERS),
@@ -79,6 +88,12 @@ export const DEFAULT_SETTINGS: Settings = {
     toggleOverlay: 'Control+Alt+J',
     toggleInteractive: 'Control+Alt+K',
     toggleChat: 'Control+Alt+C'
+  },
+  voice: {
+    hotkey: 'Control+Alt+V',
+    ttsVoice: 'en-GB-RyanNeural',
+    speakReplies: true,
+    sapiRate: 0
   },
   ai: {
     active: { provider: 'anthropic', model: AI_PROVIDER_META.anthropic.defaultModel },

@@ -6,6 +6,7 @@ import BootSequence from './BootSequence'
 import StatusStrip from './StatusStrip'
 import InteractiveFrame from './InteractiveFrame'
 import WidgetCanvas from './WidgetCanvas'
+import VoicePlayer from './VoicePlayer'
 
 /**
  * The overlay surface: boot sequence on first show, then the ambient HUD
@@ -30,6 +31,7 @@ export default function Overlay(): React.JSX.Element {
 
   return (
     <div className="relative h-full w-full">
+      <VoicePlayer />
       {!booted ? (
         <BootSequence onDone={handleBootDone} />
       ) : (

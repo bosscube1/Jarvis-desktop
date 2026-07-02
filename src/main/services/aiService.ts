@@ -5,7 +5,6 @@ import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import {
   AI_PROVIDERS,
   AI_PROVIDER_META,
@@ -105,7 +104,13 @@ function buildModel(): LanguageModel {
     case 'google':
       return createGoogleGenerativeAI({ apiKey: key! })(model)
     case 'openrouter':
-      return createOpenRouter({ apiKey: key! }).chat(model)
+      // OpenRouter natively speaks the OpenAI chat-completions dialect
+      return createOpenAICompatible({
+        name: 'openrouter',
+        baseURL: 'https://openrouter.ai/api/v1',
+        apiKey: key!,
+        headers: { 'HTTP-Referer': 'https://github.com/harry/jarvis-desktop', 'X-Title': 'JARVIS Desktop' }
+      })(model)
     case 'ollama':
     case 'lmstudio': {
       const baseURL = ai.providers[provider].baseUrl ?? meta.defaultBaseUrl!
@@ -141,7 +146,12 @@ async function resolveAttachment(attach: AiSendRequest['attach']): Promise<Attac
 
 /* ---- send / cancel ----------------------------------------------------- */
 
-export async function send(request: AiSendRequest): Promise<AiSendAck> {
+/** Optional completion hook (voice replies wait for the full text). */
+export interface SendOptions {
+  onFinish?: (outcome: { text: string; error?: string }) => void
+}
+
+export async function send(request: AiSendRequest, options?: SendOptions): Promise<AiSendAck> {
   const attachment = await resolveAttachment(request.attach)
 
   const conversation = request.conversationId
@@ -201,6 +211,7 @@ export async function send(request: AiSendRequest): Promise<AiSendAck> {
       addMessage(conversationId, 'assistant', assistantText)
       broadcast('ai:done', { requestId, conversationId })
       log.info(`stream ${requestId} done (${assistantText.length} chars)`)
+      options?.onFinish?.({ text: assistantText })
     } catch (err) {
       const cancelled = abort.signal.aborted
       if (assistantText) {
@@ -212,6 +223,10 @@ export async function send(request: AiSendRequest): Promise<AiSendAck> {
         ...(cancelled ? { cancelled: true } : { error: humanizeError(err) })
       })
       if (!cancelled) log.error(`stream ${requestId} failed: ${String(err)}`)
+      options?.onFinish?.({
+        text: assistantText,
+        ...(cancelled ? {} : { error: humanizeError(err) })
+      })
     } finally {
       activeStreams.delete(requestId)
     }

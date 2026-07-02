@@ -106,6 +106,19 @@ export interface RpcContracts {
   /** now-playing snapshot; null when nothing plays or the bridge is down */
   'media:get': { args: []; result: MediaInfo | null }
   'media:control': { args: [MediaAction]; result: void }
+  /** start a voice interaction (same as the hotkey) */
+  'voice:trigger': { args: []; result: void }
+  'voice:stopSpeaking': { args: []; result: void }
+  /** renderer reports TTS audio finished/failed so state returns to idle */
+  'voice:playbackDone': { args: []; result: void }
+}
+
+export type VoiceStateKind = 'idle' | 'listening' | 'processing' | 'speaking'
+
+export interface VoiceState {
+  state: VoiceStateKind
+  /** last transcript (processing/speaking) or error detail (idle) */
+  detail?: string
 }
 
 export interface EventContracts {
@@ -121,6 +134,9 @@ export interface EventContracts {
   'ai:delta': AiDelta
   'ai:done': AiDone
   'media:changed': MediaInfo | null
+  'voice:state': VoiceState
+  /** mp3 audio to play (base64), or null to stop playback */
+  'voice:audio': { mp3Base64: string } | null
 }
 
 export const RPC_CHANNELS = [
@@ -151,7 +167,10 @@ export const RPC_CHANNELS = [
   'chat:delete',
   'chat:hide',
   'media:get',
-  'media:control'
+  'media:control',
+  'voice:trigger',
+  'voice:stopSpeaking',
+  'voice:playbackDone'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
@@ -163,7 +182,9 @@ export const EVENT_CHANNELS = [
   'chat:opened',
   'ai:delta',
   'ai:done',
-  'media:changed'
+  'media:changed',
+  'voice:state',
+  'voice:audio'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

@@ -100,6 +100,20 @@ responses with timeouts, dispatches events, and restarts with exponential
 backoff (5 max, counter resets after 60 s uptime). Missing exe = graceful
 degradation (media widget shows BRIDGE OFFLINE).
 
+## Voice pipeline
+
+`voiceService.ts` runs the state machine (idle → listening → processing →
+speaking → idle, broadcast as `voice:state` for the status-strip indicator).
+Listening = bridge `stt.recognizeOnce` (WinRT dictation, endpoints ~0.8 s of
+silence). `voiceRouter.ts` matches deterministic intents (apps via the fuzzy
+matcher against the app index, timers via `timerService.ts`, screenshots,
+overlay/theme control, screen/clipboard AI shortcuts) and falls through to a
+rolling AI voice conversation; replies are stripped of markdown
+(`speechify`) and spoken. TTS chain in `ttsService.ts`: Edge neural mp3
+synthesized in main → played by the overlay renderer (`VoicePlayer`,
+completion reported via `voice:playbackDone`) → SAPI via bridge on failure,
+with a 10-minute re-probe of the Edge tier.
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and
@@ -149,3 +163,12 @@ strip. Restraint over spectacle — Vision Pro, not hacker-green.
   per-pixel-alpha transparency.
 - **`CalculateNativeWinOcclusion` disabled** so Windows never throttles the
   overlay as "occluded".
+- **WinRT SpeechRecognizer over the `vosk` npm binding** (2026-07-02): the
+  vosk Node binding rides unmaintained ffi-napi, which breaks on modern
+  Electron/Node; WinRT dictation needs no model downloads and rides the
+  bridge we already ship. whisper.cpp (CUDA) remains the documented
+  high-accuracy upgrade path. Wake-word support is deferred with it (needs a
+  local hotword model).
+- **OpenRouter via `@ai-sdk/openai-compatible`** (2026-07-02): the dedicated
+  provider package peer-locks `ai@^6`; OpenRouter speaks the OpenAI dialect
+  natively, so the compatible adapter serves it with one less dependency.

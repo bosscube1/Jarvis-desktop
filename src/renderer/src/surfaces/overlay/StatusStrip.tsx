@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { OverlayState, SystemStats } from '@shared/ipc'
+import type { OverlayState, SystemStats, VoiceState } from '@shared/ipc'
 import { jarvis } from '@renderer/lib/jarvis'
 import { useSettings } from '@renderer/state/settings'
 
@@ -34,6 +34,26 @@ function useSystemStats(): SystemStats | null {
   const [stats, setStats] = useState<SystemStats | null>(null)
   useEffect(() => jarvis.on('system:stats', setStats), [])
   return stats
+}
+
+function useVoiceState(): VoiceState {
+  const [voiceState, setVoiceState] = useState<VoiceState>({ state: 'idle' })
+  useEffect(() => jarvis.on('voice:state', setVoiceState), [])
+  return voiceState
+}
+
+const VOICE_COLOR: Record<VoiceState['state'], string> = {
+  idle: 'var(--j-text-faint)',
+  listening: 'var(--j-primary)',
+  processing: 'var(--j-warn)',
+  speaking: 'var(--j-good)'
+}
+
+const VOICE_LABEL: Record<VoiceState['state'], string> = {
+  idle: 'MIC',
+  listening: 'LISTENING',
+  processing: 'THINKING',
+  speaking: 'SPEAKING'
 }
 
 function useBattery(): BatteryReading | null {
@@ -80,6 +100,7 @@ export default function StatusStrip({ overlayState }: StatusStripProps): React.J
   const now = useClock(strip.showSeconds)
   const stats = useSystemStats()
   const battery = useBattery()
+  const voice = useVoiceState()
 
   const time = now.toLocaleTimeString('en-GB', {
     hour: '2-digit',
@@ -139,6 +160,31 @@ export default function StatusStrip({ overlayState }: StatusStripProps): React.J
         </>
       )}
 
+      <Divider />
+      <button
+        type="button"
+        onClick={() =>
+          void jarvis.invoke(voice.state === 'speaking' ? 'voice:stopSpeaking' : 'voice:trigger')
+        }
+        className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-[inherit] text-[11px] tracking-[0.14em]"
+        style={{ color: VOICE_COLOR[voice.state] }}
+        title={
+          voice.state === 'speaking'
+            ? 'Click to stop speaking'
+            : voice.state === 'idle'
+              ? 'Voice command (Ctrl+Alt+V)'
+              : voice.detail ?? VOICE_LABEL[voice.state]
+        }
+      >
+        <span
+          className={`inline-block h-1.5 w-1.5 rounded-full ${voice.state === 'listening' ? 'animate-pulse' : ''}`}
+          style={{
+            background: VOICE_COLOR[voice.state],
+            boxShadow: voice.state !== 'idle' ? `0 0 8px ${VOICE_COLOR[voice.state]}` : 'none'
+          }}
+        />
+        {VOICE_LABEL[voice.state]}
+      </button>
       <Divider />
       <button
         type="button"

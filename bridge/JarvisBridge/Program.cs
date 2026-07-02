@@ -21,6 +21,7 @@ void Emit(string line)
 
 var router = new Router();
 var tts = new TtsService();
+var stt = new SttService();
 var media = new MediaService((eventName, payload) => Emit(Router.SerializeEvent(eventName, payload)));
 
 router.Register("ping", _ => Task.FromResult<object?>(new
@@ -38,6 +39,7 @@ router.Register("windows.setBounds", WindowsService.SetBoundsAsync);
 router.Register("tts.speak", tts.SpeakAsync);
 router.Register("tts.stop", tts.StopAsync);
 router.Register("tts.voices", tts.VoicesAsync);
+router.Register("stt.recognizeOnce", stt.RecognizeOnceAsync);
 router.Register("apps.list", AppsService.ListAsync);
 
 try
@@ -71,4 +73,5 @@ while ((line = Console.ReadLine()) is not null)
 // stdin closed: drain pending responses before exiting so short-lived
 // (piped) invocations still get their answers.
 Task.WaitAll(inFlight.Keys.ToArray(), TimeSpan.FromSeconds(15));
+stt.Dispose();
 tts.Dispose();

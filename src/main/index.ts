@@ -18,6 +18,7 @@ import { listConversations, getMessages, deleteConversation } from './services/c
 import { registerCommand } from './services/commandRegistry'
 import { bridge } from './services/bridge'
 import { captureScreenPng } from './services/screenCapture'
+import * as voice from './services/voiceService'
 import { clipboard } from 'electron'
 import type { MediaInfo } from '@shared/widgets'
 import log from 'electron-log/main'
@@ -92,6 +93,9 @@ function registerIpc(): void {
   handle('media:control', async (action) => {
     await bridge.request('media.control', { action })
   })
+  handle('voice:trigger', () => void voice.trigger())
+  handle('voice:stopSpeaking', () => voice.stopSpeaking())
+  handle('voice:playbackDone', () => voice.notifyPlaybackDone())
 }
 
 function registerAiCommands(): void {
@@ -116,6 +120,13 @@ function registerAiCommands(): void {
       })
       chatWindowService.show(ack.conversationId)
     }
+  })
+  registerCommand({
+    id: 'voice.trigger',
+    title: 'Voice Command',
+    subtitle: 'Listen for a spoken command',
+    keywords: 'voice speak talk listen microphone stt',
+    run: () => void voice.trigger()
   })
   registerCommand({
     id: 'ocr.screen',
@@ -185,6 +196,12 @@ function main(): void {
       accelerator: () => getSettings().hotkeys.toggleChat,
       run: () => chatWindowService.toggle()
     })
+    registerHotkeyAction({
+      name: 'voiceTrigger',
+      accelerator: () => getSettings().voice.hotkey,
+      run: () => void voice.trigger()
+    })
+    voice.initVoice()
     initHotkeys()
     startSystemStats()
 
