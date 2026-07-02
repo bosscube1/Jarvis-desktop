@@ -11,6 +11,7 @@ import type {
   ChatMessage,
   Conversation
 } from './ai'
+import type { NotificationItem } from './notifications'
 import type {
   Candle,
   CryptoConfig,
@@ -138,6 +139,16 @@ export interface RpcContracts {
   'news:get': { args: []; result: NewsItem[] }
   /** open an http(s) URL in the default browser */
   'shell:open': { args: [string]; result: void }
+  'notify:list': { args: []; result: NotificationItem[] }
+  'notify:markAllRead': { args: []; result: NotificationItem[] }
+  'notify:clear': { args: []; result: NotificationItem[] }
+  'notify:unreadCount': { args: []; result: number }
+  /** open a notification's target (URL in browser / file in explorer) */
+  'notify:open': { args: [string]; result: void }
+  /** toast window reports no visible toasts → main hides the window */
+  'toasts:empty': { args: []; result: void }
+  /** hover-interactivity request from the toast window */
+  'toasts:setInteractive': { args: [boolean]; result: void }
 }
 
 export type VoiceStateKind = 'idle' | 'listening' | 'processing' | 'speaking'
@@ -169,6 +180,10 @@ export interface EventContracts {
   'crypto:liquidations': LiquidationSummary
   'crypto:funding': FundingInfo[]
   'crypto:alert': { alert: PriceAlert; price: number }
+  /** show a toast (toast window) */
+  'notify:toast': NotificationItem
+  /** notification store changed; payload = unread count */
+  'notify:changed': number
 }
 
 export const RPC_CHANNELS = [
@@ -215,7 +230,14 @@ export const RPC_CHANNELS = [
   'crypto:kline:subscribe',
   'crypto:kline:unsubscribe',
   'news:get',
-  'shell:open'
+  'shell:open',
+  'notify:list',
+  'notify:markAllRead',
+  'notify:clear',
+  'notify:unreadCount',
+  'notify:open',
+  'toasts:empty',
+  'toasts:setInteractive'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
@@ -234,7 +256,9 @@ export const EVENT_CHANNELS = [
   'crypto:kline',
   'crypto:liquidations',
   'crypto:funding',
-  'crypto:alert'
+  'crypto:alert',
+  'notify:toast',
+  'notify:changed'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

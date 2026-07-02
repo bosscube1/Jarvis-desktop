@@ -21,6 +21,9 @@ import { captureScreenPng } from './services/screenCapture'
 import * as voice from './services/voiceService'
 import * as crypto from './services/cryptoService'
 import { getNews } from './services/newsService'
+import * as notifications from './services/notificationService'
+import { toastWindowService } from './services/toastWindowService'
+import { initDownloadsWatcher, disposeDownloadsWatcher } from './services/downloadsWatcher'
 import { shell } from 'electron'
 import { clipboard } from 'electron'
 import type { MediaInfo } from '@shared/widgets'
@@ -122,6 +125,13 @@ function registerIpc(): void {
     if (!/^https?:\/\//i.test(url)) throw new Error('only http(s) URLs may be opened')
     void shell.openExternal(url)
   })
+  handle('notify:list', () => notifications.listNotifications())
+  handle('notify:markAllRead', () => notifications.markAllRead())
+  handle('notify:clear', () => notifications.clearAll())
+  handle('notify:unreadCount', () => notifications.unreadCount())
+  handle('notify:open', (target) => notifications.openTarget(target))
+  handle('toasts:empty', () => toastWindowService.hide())
+  handle('toasts:setInteractive', (interactive) => toastWindowService.setInteractive(interactive))
 }
 
 function registerAiCommands(): void {
@@ -146,6 +156,33 @@ function registerAiCommands(): void {
       })
       chatWindowService.show(ack.conversationId)
     }
+  })
+  registerCommand({
+    id: 'notify.dnd',
+    title: 'Toggle Do Not Disturb',
+    subtitle: 'Silence toasts (still collected in the center)',
+    keywords: 'dnd quiet focus mute notifications disturb silence',
+    run: () => {
+      const next = updateSettings({
+        notifications: { dnd: !getSettings().notifications.dnd }
+      })
+      broadcast('settings:changed', next)
+      if (!next.notifications.dnd) {
+        notifications.notify({ title: 'Do Not Disturb off', source: 'system', kind: 'info' })
+      }
+    }
+  })
+  registerCommand({
+    id: 'notify.test',
+    title: 'Test Notification',
+    keywords: 'notification toast test demo',
+    run: () =>
+      void notifications.notify({
+        kind: 'info',
+        title: 'JARVIS notification test',
+        body: 'Toasts are wired up and elegant.',
+        source: 'system'
+      })
   })
   registerCommand({
     id: 'crypto.aiSummary',
@@ -241,6 +278,8 @@ function main(): void {
     windowService.createOverlay()
     paletteService.init()
     chatWindowService.init()
+    toastWindowService.init()
+    initDownloadsWatcher()
     createTray()
     registerHotkeyAction({
       name: 'togglePalette',
@@ -272,6 +311,16 @@ function main(): void {
         addWidgetByType(type.trim())
       }
     }
+    if (process.argv.includes('--test-notification')) {
+      setTimeout(() => {
+        notifications.notify({
+          kind: 'info',
+          title: 'JARVIS notification test',
+          body: 'Toasts are wired up and elegant.',
+          source: 'system'
+        })
+      }, 3000)
+    }
 
     bootLog.info('all systems nominal')
   })
@@ -287,6 +336,8 @@ function main(): void {
     destroyTray()
     paletteService.destroy()
     chatWindowService.destroy()
+    toastWindowService.destroy()
+    disposeDownloadsWatcher()
     bridge.stop()
     crypto.engine.shutdown()
     closeDb()

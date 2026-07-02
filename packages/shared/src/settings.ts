@@ -32,6 +32,12 @@ export const SettingsSchema = z.object({
     toggleInteractive: z.string().min(1),
     toggleChat: z.string().min(1)
   }),
+  notifications: z.object({
+    /** Do Not Disturb — notifications are stored but no toasts/sounds show */
+    dnd: z.boolean(),
+    toastDurationMs: z.number().int().min(2000).max(30_000),
+    downloadsWatcher: z.boolean()
+  }),
   voice: z.object({
     hotkey: z.string().min(1),
     /** Edge neural voice id for the primary TTS tier */
@@ -88,6 +94,11 @@ export const DEFAULT_SETTINGS: Settings = {
     toggleOverlay: 'Control+Alt+J',
     toggleInteractive: 'Control+Alt+K',
     toggleChat: 'Control+Alt+C'
+  },
+  notifications: {
+    dnd: false,
+    toastDurationMs: 6000,
+    downloadsWatcher: true
   },
   voice: {
     hotkey: 'Control+Alt+V',

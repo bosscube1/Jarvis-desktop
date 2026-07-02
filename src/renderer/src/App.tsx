@@ -3,6 +3,7 @@ import { useSettings } from './state/settings'
 import Overlay from './surfaces/overlay/Overlay'
 import Palette from './surfaces/palette/Palette'
 import Chat from './surfaces/chat/Chat'
+import Toasts from './surfaces/toasts/Toasts'
 
 /**
  * Surface router — each BrowserWindow loads the same bundle with a
@@ -20,6 +21,8 @@ export default function App(): React.JSX.Element | null {
       return <Palette />
     case 'chat':
       return <Chat />
+    case 'toasts':
+      return <Toasts />
     default:
       // Other surfaces (palette, chat, settings, toasts) mount here as their
       // milestones land; the main process only creates windows for surfaces

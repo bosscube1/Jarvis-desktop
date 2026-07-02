@@ -5,6 +5,7 @@ import { bridge } from './bridge'
 import * as tts from './ttsService'
 import { route, speechify, speakRepliesEnabled } from './voiceRouter'
 import { setTimerDoneHandler } from './timerService'
+import { notify } from './notificationService'
 
 /**
  * Voice interaction orchestration:
@@ -109,6 +110,7 @@ export async function trigger(): Promise<void> {
 
 export function initVoice(): void {
   setTimerDoneHandler((timer) => {
+    notify({ kind: 'success', title: 'Timer done', body: timer.label, source: 'timer' })
     void (async () => {
       await speakAndWait(`Your ${timer.label} timer is done.`)
       if (state === 'speaking') setState('idle')

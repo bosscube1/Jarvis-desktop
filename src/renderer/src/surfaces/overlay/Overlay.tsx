@@ -7,6 +7,7 @@ import StatusStrip from './StatusStrip'
 import InteractiveFrame from './InteractiveFrame'
 import WidgetCanvas from './WidgetCanvas'
 import VoicePlayer from './VoicePlayer'
+import NotificationCenter from './NotificationCenter'
 
 /**
  * The overlay surface: boot sequence on first show, then the ambient HUD
@@ -24,6 +25,7 @@ export default function Overlay(): React.JSX.Element {
   const [booted, setBooted] = useState(
     () => !bootAnimation || sessionStorage.getItem(BOOT_FLAG) === '1'
   )
+  const [centerOpen, setCenterOpen] = useState(false)
   const handleBootDone = useCallback(() => {
     sessionStorage.setItem(BOOT_FLAG, '1')
     setBooted(true)
@@ -38,7 +40,13 @@ export default function Overlay(): React.JSX.Element {
         <>
           <WidgetCanvas overlayState={overlayState} />
           <InteractiveFrame overlayState={overlayState} />
-          {stripEnabled && <StatusStrip overlayState={overlayState} />}
+          {stripEnabled && (
+            <StatusStrip
+              overlayState={overlayState}
+              onToggleNotifications={() => setCenterOpen((v) => !v)}
+            />
+          )}
+          <NotificationCenter open={centerOpen} onClose={() => setCenterOpen(false)} />
         </>
       )}
     </div>

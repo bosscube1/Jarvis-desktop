@@ -17,6 +17,7 @@ import { kvGet, kvSet } from '@main/core/db'
 import { broadcast } from '@main/core/ipc'
 import { createLogger } from '@main/core/logger'
 import * as tts from './ttsService'
+import { notify } from './notificationService'
 
 /**
  * Crypto market data engine.
@@ -542,6 +543,12 @@ class CryptoEngine {
         const message = `${alert.symbol.replace('USDT', '')} is ${alert.direction} ${alert.price}: now ${ticker.price}`
         log.info(`ALERT ${message}`)
         broadcast('crypto:alert', { alert, price: ticker.price })
+        notify({
+          kind: 'warn',
+          title: `Price alert: ${alert.symbol.replace('USDT', '')} ${alert.direction} ${alert.price}`,
+          body: `Now trading at ${ticker.price}`,
+          source: 'crypto'
+        })
         void tts.speak(`Price alert. ${message}.`)
       } else {
         remaining.push(alert)

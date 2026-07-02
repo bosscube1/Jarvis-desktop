@@ -56,6 +56,15 @@ const VOICE_LABEL: Record<VoiceState['state'], string> = {
   speaking: 'SPEAKING'
 }
 
+function useUnreadCount(): number {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    void jarvis.invoke('notify:unreadCount').then(setCount)
+    return jarvis.on('notify:changed', setCount)
+  }, [])
+  return count
+}
+
 function useBattery(): BatteryReading | null {
   const [battery, setBattery] = useState<BatteryReading | null>(null)
   useEffect(() => {
@@ -93,14 +102,19 @@ function Divider(): React.JSX.Element {
 
 interface StatusStripProps {
   overlayState: OverlayState
+  onToggleNotifications: () => void
 }
 
-export default function StatusStrip({ overlayState }: StatusStripProps): React.JSX.Element {
+export default function StatusStrip({
+  overlayState,
+  onToggleNotifications
+}: StatusStripProps): React.JSX.Element {
   const strip = useSettings((s) => s.settings.overlay.statusStrip)
   const now = useClock(strip.showSeconds)
   const stats = useSystemStats()
   const battery = useBattery()
   const voice = useVoiceState()
+  const unread = useUnreadCount()
 
   const time = now.toLocaleTimeString('en-GB', {
     hour: '2-digit',
@@ -160,6 +174,17 @@ export default function StatusStrip({ overlayState }: StatusStripProps): React.J
         </>
       )}
 
+      <Divider />
+      <button
+        type="button"
+        onClick={onToggleNotifications}
+        title="Notifications"
+        className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-[11px] tracking-[0.14em]"
+        style={{ color: unread > 0 ? 'var(--j-primary)' : 'var(--j-text-faint)' }}
+      >
+        ◔
+        {unread > 0 && <span>{unread}</span>}
+      </button>
       <Divider />
       <button
         type="button"
