@@ -12,6 +12,10 @@ import { registerBuiltInCommands } from './services/commandRegistry'
 import { initAppIndex } from './services/appIndex'
 import { listWidgets, saveWidgets, registerWidgetCommands } from './services/widgetStore'
 import { geocode, getWeather } from './services/weatherService'
+import * as ai from './services/aiService'
+import { chatWindowService } from './services/chatWindowService'
+import { listConversations, getMessages, deleteConversation } from './services/chatStore'
+import { registerCommand } from './services/commandRegistry'
 import log from 'electron-log/main'
 
 /**
@@ -59,6 +63,60 @@ function registerIpc(): void {
   handle('widgets:save', (instances) => saveWidgets(instances))
   handle('weather:geocode', (query) => geocode(query))
   handle('weather:get', (lat, lon) => getWeather(lat, lon))
+  handle('ai:getConfig', () => ai.getConfigView())
+  handle('ai:setKey', (provider, key) => ai.setKey(provider, key))
+  handle('ai:clearKey', (provider) => ai.clearKey(provider))
+  handle('ai:setActive', (provider, model) => ai.setActive(provider, model))
+  handle('ai:setBaseUrl', (provider, baseUrl) => ai.setBaseUrl(provider, baseUrl))
+  handle('ai:send', (request) => ai.send(request))
+  handle('ai:cancel', (requestId) => ai.cancel(requestId))
+  handle('chat:list', () => listConversations())
+  handle('chat:messages', (conversationId) => getMessages(conversationId))
+  handle('chat:delete', (conversationId) => {
+    deleteConversation(conversationId)
+    return listConversations()
+  })
+  handle('chat:hide', () => chatWindowService.hide())
+}
+
+function registerAiCommands(): void {
+  registerCommand({
+    id: 'chat.open',
+    title: 'Open AI Chat',
+    subtitle: 'Talk to JARVIS',
+    keywords: 'ai chat assistant jarvis ask llm',
+    run: () => chatWindowService.show()
+  })
+  registerCommand({
+    id: 'ai.screen',
+    title: 'Summarize My Screen',
+    subtitle: 'Capture the screen and ask the AI about it',
+    keywords: 'ai screen summarize vision capture what am i looking at',
+    run: async () => {
+      chatWindowService.show()
+      const ack = await ai.send({
+        conversationId: null,
+        text: 'Summarize what is on my screen right now. Call out anything that needs my attention.',
+        attach: 'screen'
+      })
+      chatWindowService.show(ack.conversationId)
+    }
+  })
+  registerCommand({
+    id: 'ai.clipboard',
+    title: 'Explain Clipboard',
+    subtitle: 'Ask the AI about whatever you copied',
+    keywords: 'ai clipboard explain paste understand',
+    run: async () => {
+      chatWindowService.show()
+      const ack = await ai.send({
+        conversationId: null,
+        text: 'Explain the contents of my clipboard. If it is code, explain what it does and flag any bugs.',
+        attach: 'clipboard'
+      })
+      chatWindowService.show(ack.conversationId)
+    }
+  })
 }
 
 function main(): void {
@@ -77,18 +135,30 @@ function main(): void {
     registerIpc()
     registerBuiltInCommands()
     registerWidgetCommands()
+    registerAiCommands()
     initAppIndex()
     windowService.init()
     windowService.createOverlay()
     paletteService.init()
+    chatWindowService.init()
     createTray()
     registerHotkeyAction({
       name: 'togglePalette',
       accelerator: () => getSettings().hotkeys.togglePalette,
       run: () => paletteService.toggle()
     })
+    registerHotkeyAction({
+      name: 'toggleChat',
+      accelerator: () => getSettings().hotkeys.toggleChat,
+      run: () => chatWindowService.toggle()
+    })
     initHotkeys()
     startSystemStats()
+
+    // debug helpers: `electron . --open-chat` / `--open-palette` show a
+    // surface right after boot (used by automated verification)
+    if (process.argv.includes('--open-chat')) chatWindowService.show()
+    if (process.argv.includes('--open-palette')) paletteService.show()
 
     bootLog.info('all systems nominal')
   })
@@ -103,6 +173,7 @@ function main(): void {
     stopSystemStats()
     destroyTray()
     paletteService.destroy()
+    chatWindowService.destroy()
     closeDb()
   })
 }

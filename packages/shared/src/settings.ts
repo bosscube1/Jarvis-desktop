@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { deepMerge } from './merge'
+import { AI_PROVIDERS, AI_PROVIDER_META } from './ai'
 
 /**
  * Application settings.
@@ -28,7 +29,21 @@ export const SettingsSchema = z.object({
   hotkeys: z.object({
     togglePalette: z.string().min(1),
     toggleOverlay: z.string().min(1),
-    toggleInteractive: z.string().min(1)
+    toggleInteractive: z.string().min(1),
+    toggleChat: z.string().min(1)
+  }),
+  ai: z.object({
+    active: z.object({
+      provider: z.enum(AI_PROVIDERS),
+      model: z.string().min(1)
+    }),
+    providers: z.record(
+      z.enum(AI_PROVIDERS),
+      z.object({
+        model: z.string().min(1),
+        baseUrl: z.string().optional()
+      })
+    )
   }),
   overlay: z.object({
     enabled: z.boolean(),
@@ -62,7 +77,22 @@ export const DEFAULT_SETTINGS: Settings = {
   hotkeys: {
     togglePalette: 'Control+Space',
     toggleOverlay: 'Control+Alt+J',
-    toggleInteractive: 'Control+Alt+K'
+    toggleInteractive: 'Control+Alt+K',
+    toggleChat: 'Control+Alt+C'
+  },
+  ai: {
+    active: { provider: 'anthropic', model: AI_PROVIDER_META.anthropic.defaultModel },
+    providers: Object.fromEntries(
+      AI_PROVIDERS.map((p) => [
+        p,
+        {
+          model: AI_PROVIDER_META[p].defaultModel,
+          ...(AI_PROVIDER_META[p].defaultBaseUrl
+            ? { baseUrl: AI_PROVIDER_META[p].defaultBaseUrl }
+            : {})
+        }
+      ])
+    ) as Settings['ai']['providers']
   },
   overlay: {
     enabled: true,

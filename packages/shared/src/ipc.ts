@@ -1,6 +1,16 @@
 import type { Settings } from './settings'
 import type { DeepPartial } from './merge'
 import type { GeocodeResult, WeatherData, WidgetInstance } from './widgets'
+import type {
+  AiConfigView,
+  AiDelta,
+  AiDone,
+  AiProvider,
+  AiSendAck,
+  AiSendRequest,
+  ChatMessage,
+  Conversation
+} from './ai'
 
 /**
  * Typed IPC contract between main and renderer.
@@ -82,6 +92,17 @@ export interface RpcContracts {
   'widgets:save': { args: [WidgetInstance[]]; result: void }
   'weather:geocode': { args: [string]; result: GeocodeResult[] }
   'weather:get': { args: [number, number]; result: WeatherData }
+  'ai:getConfig': { args: []; result: AiConfigView }
+  'ai:setKey': { args: [AiProvider, string]; result: AiConfigView }
+  'ai:clearKey': { args: [AiProvider]; result: AiConfigView }
+  'ai:setActive': { args: [AiProvider, string]; result: AiConfigView }
+  'ai:setBaseUrl': { args: [AiProvider, string]; result: AiConfigView }
+  'ai:send': { args: [AiSendRequest]; result: AiSendAck }
+  'ai:cancel': { args: [string]; result: void }
+  'chat:list': { args: []; result: Conversation[] }
+  'chat:messages': { args: [string]; result: ChatMessage[] }
+  'chat:delete': { args: [string]; result: Conversation[] }
+  'chat:hide': { args: []; result: void }
 }
 
 export interface EventContracts {
@@ -92,6 +113,10 @@ export interface EventContracts {
   'palette:opened': null
   /** layout mutated in the main process (palette "Add Widget" commands) */
   'widgets:changed': WidgetInstance[]
+  /** chat window shown; payload optionally names a conversation to open */
+  'chat:opened': { conversationId: string } | null
+  'ai:delta': AiDelta
+  'ai:done': AiDone
 }
 
 export const RPC_CHANNELS = [
@@ -109,7 +134,18 @@ export const RPC_CHANNELS = [
   'widgets:list',
   'widgets:save',
   'weather:geocode',
-  'weather:get'
+  'weather:get',
+  'ai:getConfig',
+  'ai:setKey',
+  'ai:clearKey',
+  'ai:setActive',
+  'ai:setBaseUrl',
+  'ai:send',
+  'ai:cancel',
+  'chat:list',
+  'chat:messages',
+  'chat:delete',
+  'chat:hide'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
@@ -117,7 +153,10 @@ export const EVENT_CHANNELS = [
   'overlay:state',
   'system:stats',
   'palette:opened',
-  'widgets:changed'
+  'widgets:changed',
+  'chat:opened',
+  'ai:delta',
+  'ai:done'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */

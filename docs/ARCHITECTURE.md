@@ -70,6 +70,20 @@ main process (`weatherService.ts`, 10-min cache) because the renderer CSP
 allows no remote connections; GPU stats come from `nvidia-smi` when present
 (auto-disabled otherwise).
 
+## AI layer
+
+`aiService.ts` wraps the Vercel AI SDK: one `streamText` path for all six
+providers (Anthropic / OpenAI / Google / OpenRouter natively; Ollama and
+LM Studio through `@ai-sdk/openai-compatible` against their local `/v1`
+endpoints). Streams broadcast `ai:delta` / `ai:done` events keyed by
+requestId with per-request AbortControllers for cancellation. Conversations
+persist in SQLite (`chatStore.ts`); attachments resolve in the main process
+(clipboard text/image via `clipboard`, screen via `desktopCapturer` capped at
+~1568 px for vision payloads). API keys live in the DPAPI vault
+(`core/keyVault.ts`) — renderers only ever see `hasKey` booleans. The chat
+panel is a right-anchored window (`chatWindowService.ts`) that hides on Esc
+but not on blur.
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and

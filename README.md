@@ -9,6 +9,7 @@ Under active development, milestone by milestone. Currently implemented:
 - **M0 — Overlay core**: transparent click-through overlay (hover-aware via forwarded mouse events), boot sequence, status strip (clock / CPU / RAM / battery / mode), system tray, global hotkeys, theme engine with 6 built-in themes, SQLite settings store, structured logging + crash dumps.
 - **M1 — Command palette** (`Ctrl+Space`): fuzzy search with match highlighting across every installed application (Win32 + Store, via the shell apps folder) and built-in commands (overlay controls, theme switching, restart/quit), frecency-based ranking, full keyboard navigation.
 - **M2 — Widget engine**: draggable/resizable glass widgets with persistent layout (chrome appears on hover/interactive mode; add via palette "Add Widget: …", remove via ✕). Built-ins: Clock, Weather (Open-Meteo with city search), System monitor (CPU/RAM/GPU meters + CPU sparkline), Notes, To-Do, Pomodoro (survives restarts), Battery.
+- **M3 — AI** (`Ctrl+Alt+C`): streaming chat panel with markdown + syntax highlighting, conversation history, and six providers — Anthropic, OpenAI, Google, OpenRouter, plus local Ollama and LM Studio (OpenAI-compatible endpoints, configurable base URLs). API keys are DPAPI-encrypted via `safeStorage` and never leave the main process. Palette commands: *Open AI Chat*, *Summarize My Screen* (screen capture → vision model), *Explain Clipboard* (text or image).
 
 ## Default hotkeys
 
