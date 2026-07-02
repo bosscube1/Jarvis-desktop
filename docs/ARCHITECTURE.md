@@ -84,6 +84,22 @@ persist in SQLite (`chatStore.ts`); attachments resolve in the main process
 panel is a right-anchored window (`chatWindowService.ts`) that hides on Esc
 but not on blur.
 
+## JarvisBridge (C# sidecar)
+
+`bridge/JarvisBridge` is a .NET 8 (`net8.0-windows10.0.19041.0`) console app
+speaking line-delimited JSON-RPC on stdio: requests `{id, method, params}` →
+`{id, result|error}`, plus pushed events `{event, payload}` (e.g.
+`media:changed` from GSMTC subscriptions, `bridge:ready`). The router is
+pure and unit-tested (xunit, `bridge/JarvisBridge.Tests`). Services: OCR
+(`Windows.Media.Ocr`, works unpackaged), media (GSMTC snapshot + transport
+control + artwork), windows (EnumWindows/SetForegroundWindow/SetWindowPos
+with cloaked/toolwindow filtering), TTS (SAPI fallback tier), apps
+(shell:AppsFolder COM). The Node client (`src/main/services/bridge.ts`)
+spawns the exe (dev: bin/Release; packaged: resources/bridge), id-matches
+responses with timeouts, dispatches events, and restarts with exponential
+backoff (5 max, counter resets after 60 s uptime). Missing exe = graceful
+degradation (media widget shows BRIDGE OFFLINE).
+
 ## IPC contract
 
 `packages/shared/src/ipc.ts` defines `RpcContracts` (invoke/handle) and

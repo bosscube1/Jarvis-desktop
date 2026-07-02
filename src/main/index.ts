@@ -16,6 +16,10 @@ import * as ai from './services/aiService'
 import { chatWindowService } from './services/chatWindowService'
 import { listConversations, getMessages, deleteConversation } from './services/chatStore'
 import { registerCommand } from './services/commandRegistry'
+import { bridge } from './services/bridge'
+import { captureScreenPng } from './services/screenCapture'
+import { clipboard } from 'electron'
+import type { MediaInfo } from '@shared/widgets'
 import log from 'electron-log/main'
 
 /**
@@ -77,6 +81,17 @@ function registerIpc(): void {
     return listConversations()
   })
   handle('chat:hide', () => chatWindowService.hide())
+  handle('media:get', async () => {
+    if (!bridge.isUp()) return null
+    try {
+      return await bridge.request<MediaInfo | null>('media.get')
+    } catch {
+      return null
+    }
+  })
+  handle('media:control', async (action) => {
+    await bridge.request('media.control', { action })
+  })
 }
 
 function registerAiCommands(): void {
@@ -100,6 +115,20 @@ function registerAiCommands(): void {
         attach: 'screen'
       })
       chatWindowService.show(ack.conversationId)
+    }
+  })
+  registerCommand({
+    id: 'ocr.screen',
+    title: 'OCR Screen to Clipboard',
+    subtitle: 'Read all text on screen and copy it',
+    keywords: 'ocr text extract read screen copy recognize',
+    run: async () => {
+      const png = await captureScreenPng(2560) // OCR benefits from more pixels (engine cap 2600)
+      const result = await bridge.request<{ text: string }>('ocr.image', {
+        pngBase64: png.toString('base64')
+      })
+      clipboard.writeText(result.text)
+      log.scope('ocr').info(`copied ${result.text.length} chars to clipboard`)
     }
   })
   registerCommand({
@@ -136,6 +165,10 @@ function main(): void {
     registerBuiltInCommands()
     registerWidgetCommands()
     registerAiCommands()
+    bridge.start()
+    bridge.onEvent('media:changed', (payload) => {
+      broadcast('media:changed', (payload as MediaInfo | null) ?? null)
+    })
     initAppIndex()
     windowService.init()
     windowService.createOverlay()
@@ -174,6 +207,7 @@ function main(): void {
     destroyTray()
     paletteService.destroy()
     chatWindowService.destroy()
+    bridge.stop()
     closeDb()
   })
 }

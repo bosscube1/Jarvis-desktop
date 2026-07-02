@@ -10,7 +10,8 @@ export const WIDGET_TYPES = [
   'notes',
   'todo',
   'pomodoro',
-  'battery'
+  'battery',
+  'media'
 ] as const
 
 export type WidgetType = (typeof WIDGET_TYPES)[number]
@@ -38,8 +39,26 @@ export const WIDGET_META: Record<
   notes: { title: 'Notes', defaultSize: { w: 300, h: 220 }, minSize: { w: 200, h: 140 } },
   todo: { title: 'To-Do', defaultSize: { w: 300, h: 260 }, minSize: { w: 220, h: 160 } },
   pomodoro: { title: 'Pomodoro', defaultSize: { w: 240, h: 200 }, minSize: { w: 200, h: 180 } },
-  battery: { title: 'Battery', defaultSize: { w: 220, h: 110 }, minSize: { w: 180, h: 90 } }
+  battery: { title: 'Battery', defaultSize: { w: 220, h: 110 }, minSize: { w: 180, h: 90 } },
+  media: { title: 'Now Playing', defaultSize: { w: 320, h: 130 }, minSize: { w: 260, h: 110 } }
 }
+
+/* ---- media (now playing, via JarvisBridge GSMTC) ----------------------- */
+
+export interface MediaInfo {
+  title: string
+  artist: string
+  album: string
+  /** AppUserModelID of the source player (Spotify, browser, …) */
+  appId: string
+  /** "playing" | "paused" | "stopped" | … (GSMTC PlaybackStatus, lowercase) */
+  status: string
+  positionMs: number
+  durationMs: number
+  thumbnailBase64?: string | null
+}
+
+export type MediaAction = 'play' | 'pause' | 'toggle' | 'next' | 'previous'
 
 /* ---- weather ----------------------------------------------------------- */
 

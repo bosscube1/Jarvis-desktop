@@ -8,6 +8,7 @@ import NotesWidget from './NotesWidget'
 import TodoWidget from './TodoWidget'
 import PomodoroWidget from './PomodoroWidget'
 import BatteryWidget from './BatteryWidget'
+import MediaWidget from './MediaWidget'
 
 /**
  * Widget type → React component. Size metadata lives in @shared/widgets
@@ -22,5 +23,6 @@ export const WIDGET_COMPONENTS: Record<WidgetType, ComponentType<WidgetProps>> =
   notes: NotesWidget,
   todo: TodoWidget,
   pomodoro: PomodoroWidget,
-  battery: BatteryWidget
+  battery: BatteryWidget,
+  media: MediaWidget
 }

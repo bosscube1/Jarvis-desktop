@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bridge:build": "dotnet build bridge/JarvisBridge -c Release",
+    "bridge:test": "dotnet test bridge/JarvisBridge.Tests -c Release",
     "package": "electron-vite build && electron-builder --win"
   },
   "dependencies": {

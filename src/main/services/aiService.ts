@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { clipboard, desktopCapturer } from 'electron'
+import { clipboard } from 'electron'
 import { streamText, type LanguageModel, type ModelMessage } from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAI } from '@ai-sdk/openai'
@@ -18,7 +18,7 @@ import { getSettings, updateSettings } from '@main/core/settingsStore'
 import { getSecret, setSecret, deleteSecret, hasSecret } from '@main/core/keyVault'
 import { broadcast } from '@main/core/ipc'
 import { createLogger } from '@main/core/logger'
-import { windowService } from './windowService'
+import { captureScreenPng } from './screenCapture'
 import { addMessage, createConversation, getMessages } from './chatStore'
 
 /**
@@ -133,20 +133,8 @@ async function resolveAttachment(attach: AiSendRequest['attach']): Promise<Attac
     throw new Error('Clipboard is empty.')
   }
   if (attach === 'screen') {
-    const display = windowService.getTargetDisplay()
-    // Cap at ~1568px wide — plenty for vision models, keeps payloads small.
-    const scale = Math.min(1, 1568 / display.size.width)
-    const sources = await desktopCapturer.getSources({
-      types: ['screen'],
-      thumbnailSize: {
-        width: Math.round(display.size.width * scale),
-        height: Math.round(display.size.height * scale)
-      }
-    })
-    const source =
-      sources.find((s) => s.display_id === String(display.id)) ?? sources[0]
-    if (!source) throw new Error('Could not capture the screen.')
-    return { kind: 'screen', image: source.thumbnail.toPNG() }
+    // ~1568px wide — plenty for vision models, keeps payloads small
+    return { kind: 'screen', image: await captureScreenPng(1568) }
   }
   return null
 }

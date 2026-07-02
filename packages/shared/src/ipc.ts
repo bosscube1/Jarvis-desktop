@@ -1,6 +1,6 @@
 import type { Settings } from './settings'
 import type { DeepPartial } from './merge'
-import type { GeocodeResult, WeatherData, WidgetInstance } from './widgets'
+import type { GeocodeResult, MediaAction, MediaInfo, WeatherData, WidgetInstance } from './widgets'
 import type {
   AiConfigView,
   AiDelta,
@@ -103,6 +103,9 @@ export interface RpcContracts {
   'chat:messages': { args: [string]; result: ChatMessage[] }
   'chat:delete': { args: [string]; result: Conversation[] }
   'chat:hide': { args: []; result: void }
+  /** now-playing snapshot; null when nothing plays or the bridge is down */
+  'media:get': { args: []; result: MediaInfo | null }
+  'media:control': { args: [MediaAction]; result: void }
 }
 
 export interface EventContracts {
@@ -117,6 +120,7 @@ export interface EventContracts {
   'chat:opened': { conversationId: string } | null
   'ai:delta': AiDelta
   'ai:done': AiDone
+  'media:changed': MediaInfo | null
 }
 
 export const RPC_CHANNELS = [
@@ -145,7 +149,9 @@ export const RPC_CHANNELS = [
   'chat:list',
   'chat:messages',
   'chat:delete',
-  'chat:hide'
+  'chat:hide',
+  'media:get',
+  'media:control'
 ] as const satisfies readonly (keyof RpcContracts)[]
 
 export const EVENT_CHANNELS = [
@@ -156,7 +162,8 @@ export const EVENT_CHANNELS = [
   'widgets:changed',
   'chat:opened',
   'ai:delta',
-  'ai:done'
+  'ai:done',
+  'media:changed'
 ] as const satisfies readonly (keyof EventContracts)[]
 
 /** Identifies which UI a renderer window hosts (passed as ?surface=). */
