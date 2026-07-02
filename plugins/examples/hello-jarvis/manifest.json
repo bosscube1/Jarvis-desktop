@@ -1,0 +1,8 @@
+{
+  "id": "hello-jarvis",
+  "name": "Hello Jarvis",
+  "version": "0.1.0",
+  "description": "Minimal example plugin: registers a command that notifies and speaks.",
+  "main": "main.js",
+  "author": "JARVIS Desktop"
+}

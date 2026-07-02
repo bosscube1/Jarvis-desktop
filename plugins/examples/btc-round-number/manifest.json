@@ -1,0 +1,8 @@
+{
+  "id": "btc-round-number",
+  "name": "BTC Round Number Alert",
+  "version": "0.1.0",
+  "description": "Notifies when BTC/USD crosses a $1,000 boundary, polling CoinGecko every 5 minutes.",
+  "main": "main.js",
+  "author": "JARVIS Desktop"
+}

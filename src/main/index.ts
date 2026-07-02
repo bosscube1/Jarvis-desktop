@@ -24,6 +24,9 @@ import { getNews } from './services/newsService'
 import * as notifications from './services/notificationService'
 import { toastWindowService } from './services/toastWindowService'
 import { initDownloadsWatcher, disposeDownloadsWatcher } from './services/downloadsWatcher'
+import { registerWorkspaceCommands } from './services/workspaceService'
+import { settingsWindowService } from './services/settingsWindowService'
+import { loadPlugins, disposePlugins } from './services/pluginHost'
 import { shell } from 'electron'
 import { clipboard } from 'electron'
 import type { MediaInfo } from '@shared/widgets'
@@ -132,6 +135,8 @@ function registerIpc(): void {
   handle('notify:open', (target) => notifications.openTarget(target))
   handle('toasts:empty', () => toastWindowService.hide())
   handle('toasts:setInteractive', (interactive) => toastWindowService.setInteractive(interactive))
+  handle('settings:show', () => settingsWindowService.show())
+  handle('settings:hide', () => settingsWindowService.hide())
 }
 
 function registerAiCommands(): void {
@@ -156,6 +161,12 @@ function registerAiCommands(): void {
       })
       chatWindowService.show(ack.conversationId)
     }
+  })
+  registerCommand({
+    id: 'settings.open',
+    title: 'Open Settings',
+    keywords: 'settings preferences options configure appearance hotkeys',
+    run: () => settingsWindowService.show()
   })
   registerCommand({
     id: 'notify.dnd',
@@ -257,7 +268,7 @@ function main(): void {
     if (!state.visible) windowService.toggleOverlay()
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     initLogging()
     const bootLog = createLogger('boot')
 
@@ -266,7 +277,10 @@ function main(): void {
     registerIpc()
     registerBuiltInCommands()
     registerWidgetCommands()
+    registerWorkspaceCommands()
     registerAiCommands()
+    // plugins load after built-in commands exist so they can extend the palette
+    await loadPlugins()
     bridge.start()
     bridge.onEvent('media:changed', (payload) => {
       broadcast('media:changed', (payload as MediaInfo | null) ?? null)
@@ -337,7 +351,9 @@ function main(): void {
     paletteService.destroy()
     chatWindowService.destroy()
     toastWindowService.destroy()
+    settingsWindowService.destroy()
     disposeDownloadsWatcher()
+    void disposePlugins() // best-effort; deactivations must not block quit
     bridge.stop()
     crypto.engine.shutdown()
     closeDb()
